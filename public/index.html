@@ -612,7 +612,6 @@
                 <option value="قيد الانتظار">قيد الانتظار</option>
                 <option value="مؤكد">مؤكد</option>
             </select>
-            <button class="btn-export" onclick="exportCSV()">تصدير CSV (Excel)</button>
         </div>
 
         <div class="table-wrap">
@@ -792,17 +791,7 @@
         loadStats();
     }
 
-    function exportCSV() {
-        let csv = 'ID,Patient,Phone,Service,Doctor,Date,Time,Status\n';
-        currentRows.forEach(r => {
-            csv += `${r.id},"${r.patient_name}","${r.phone}","${r.service}","${r.doctor}",${r.date},${r.time || '10:00'},"${r.status}"\n`;
-        });
-        const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = 'diamond_smile_appointments.csv';
-        link.click();
-    }
+
 </script>
 </body>
 </html>
