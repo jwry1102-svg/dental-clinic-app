@@ -1,112 +1,254 @@
+cd ~/dental-clinic-app
+cat <<EOF > public/index.html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <title>منصة عيادة الأسنان التخصصية — النظام المتكامل</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مصحة الابتسامة الماسية للأسنان | منصة الحجز السحابي</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        body { font-family: Tahoma, Arial, sans-serif; background: #f0f4f8; margin: 0; padding: 20px; color: #222; }
-        .container { max-width: 1050px; margin: auto; }
-        header { background: linear-gradient(135deg, #0277bd, #01579b); color: white; padding: 25px; border-radius: 12px; text-align: center; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
-        header h1 { margin: 0; font-size: 26px; }
-        .badge { background: rgba(255,255,255,0.2); color: #fff; padding: 5px 14px; border-radius: 20px; font-size: 13px; display: inline-block; margin-top: 10px; }
-        .tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; }
-        .tabs button { padding: 11px 28px; border: none; border-radius: 8px; cursor: pointer; background: #dbe4ee; font-weight: bold; font-size: 14px; transition: 0.2s; }
-        .tabs button.active { background: #0288d1; color: white; }
-        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 3px 12px rgba(0,0,0,0.07); margin-bottom: 20px; }
+        :root {
+            --primary: #0277bd;
+            --primary-dark: #01579b;
+            --accent: #00acc1;
+            --bg: #f4f7fa;
+            --text: #1e293b;
+        }
+        * { box-sizing: border-box; scroll-behavior: smooth; }
+        body { font-family: Tahoma, Arial, sans-serif; background: var(--bg); margin: 0; color: var(--text); }
+
+        /* شريط التنقل العلوي واللوقو */
+        nav {
+            background: #fff;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--primary-dark); }
+        .brand svg { width: 42px; height: 42px; }
+        .brand-text h1 { margin: 0; font-size: 19px; }
+        .brand-text span { font-size: 11px; color: #64748b; }
+        .nav-links { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .nav-links button, .nav-links a {
+            background: none; border: none; color: var(--text); font-size: 14px; font-weight: bold;
+            cursor: pointer; text-decoration: none; padding: 8px 14px; border-radius: 6px; transition: 0.2s;
+        }
+        .nav-links button:hover, .nav-links a:hover { background: #e1f5fe; color: var(--primary-dark); }
+        .nav-links .btn-cta { background: var(--primary); color: #fff; }
+        .nav-links .btn-cta:hover { background: var(--primary-dark); color: #fff; }
+
+        .container { max-width: 1100px; margin: auto; padding: 20px; }
+
+        /* القسم الترحيبي Hero */
+        .hero {
+            background: linear-gradient(135deg, #0277bd 0%, #00acc1 100%);
+            color: white;
+            border-radius: 16px;
+            padding: 50px 30px;
+            text-align: center;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 24px rgba(2, 119, 189, 0.2);
+        }
+        .hero h2 { margin: 0 0 12px; font-size: 32px; }
+        .hero p { font-size: 16px; max-width: 650px; margin: 0 auto 20px; line-height: 1.7; opacity: 0.95; }
+        .server-badge {
+            display: inline-block; background: rgba(255,255,255,0.2); padding: 6px 16px;
+            border-radius: 20px; font-size: 13px; margin-bottom: 20px;
+        }
+        .hero-btn {
+            background: #fff; color: var(--primary-dark); border: none; padding: 13px 32px;
+            font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        /* العناوين والبطاقات */
+        .section-title { text-align: center; color: var(--primary-dark); margin: 35px 0 20px; font-size: 24px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .service-card, .doctor-card {
+            background: white; padding: 22px; border-radius: 12px; text-align: center;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.06); border-top: 4px solid var(--accent);
+        }
+        .service-card h3, .doctor-card h3 { margin: 10px 0 8px; color: var(--primary-dark); }
+        .price { display: inline-block; background: #e1f5fe; color: var(--primary-dark); padding: 4px 12px; border-radius: 15px; font-weight: bold; font-size: 13px; margin-top: 8px; }
+        .avatar {
+            width: 72px; height: 72px; border-radius: 50%; background: #e0f2fe; color: var(--primary-dark);
+            display: flex; align-items: center; justify-content: center; font-size: 32px; margin: 0 auto 10px;
+        }
+
+        /* النماذج والجداول */
+        .card { background: white; padding: 28px; border-radius: 12px; box-shadow: 0 3px 12px rgba(0,0,0,0.07); margin-bottom: 24px; }
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        @media (max-width: 700px) { .grid-2, .charts-grid, .stats-grid { grid-template-columns: 1fr !important; } }
+        input, select { width: 100%; padding: 11px; margin: 6px 0 14px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+        .btn-submit { background: var(--primary); color: white; border: none; padding: 13px; width: 100%; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: bold; }
+        .btn-submit:hover { background: var(--primary-dark); }
+
         .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px; }
-        .stat-box { background: #e1f5fe; padding: 18px; border-radius: 10px; text-align: center; border-right: 5px solid #0277bd; }
-        .stat-box h3 { margin: 0; font-size: 28px; color: #01579b; }
-        .stat-box p { margin: 5px 0 0; color: #444; font-size: 14px; }
-        input, select { width: 100%; padding: 10px; margin: 6px 0 14px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
-        .btn-submit { background: #0288d1; color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: bold; }
-        .btn-submit:hover { background: #01579b; }
+        .stat-box { background: #e1f5fe; padding: 18px; border-radius: 10px; text-align: center; border-right: 5px solid var(--primary); }
+        .stat-box h3 { margin: 0; font-size: 28px; color: var(--primary-dark); }
+        .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+
         .toolbar { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; align-items: center; }
         .toolbar input, .toolbar select { margin: 0; width: auto; flex: 1; min-width: 160px; }
         .btn-csv { background: #2e7d32; color: white; border: none; padding: 10px 18px; border-radius: 6px; cursor: pointer; font-weight: bold; }
         .btn-logout { background: #546e7a; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; float: left; }
         table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
         th, td { border: 1px solid #e2e8f0; padding: 10px; text-align: center; }
-        th { background: #e1f5fe; color: #01579b; }
-        .hidden { display: none; }
+        th { background: #e1f5fe; color: var(--primary-dark); }
         .btn-sm { padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer; color: white; margin: 2px; font-size: 12px; }
         .btn-confirm { background: #2e7d32; }
         .btn-del { background: #c62828; }
-        .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .hidden { display: none; }
+
+        /* الفوتر */
+        footer { background: #0f172a; color: #cbd5e1; padding: 30px 20px; margin-top: 40px; text-align: center; }
+        footer h3 { color: #fff; margin: 0 0 10px; }
+        footer p { margin: 5px 0; font-size: 14px; }
     </style>
 </head>
 <body>
+
+<nav>
+    <a href="#" class="brand" onclick="showTab('home')">
+        <!-- لوقو SVG مدمج لمصحة الأسنان -->
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="14" fill="#0277bd"/>
+            <path d="M22 18C16 18 14 24 16 31C18 38 19 48 24 48C27 48 28 38 32 38C36 38 37 48 40 48C45 48 46 38 48 31C50 24 48 18 42 18C38 18 35 21 32 21C29 21 26 18 22 18Z" fill="white"/>
+            <circle cx="48" cy="18" r="5" fill="#4dd0e1"/>
+        </svg>
+        <div class="brand-text">
+            <h1>مصحة الابتسامة الماسية</h1>
+            <span>طب وجراحة وتجميل الأسنان</span>
+        </div>
+    </a>
+    <div class="nav-links">
+        <button onclick="showTab('home')">الرئيسية</button>
+        <a href="#services" onclick="showTab('home')">الخدمات</a>
+        <a href="#doctors" onclick="showTab('home')">الأطباء</a>
+        <button class="btn-cta" onclick="goToBooking()">احجز موعدك</button>
+        <button onclick="showTab('admin')">لوحة الإدارة</button>
+    </div>
+</nav>
+
 <div class="container">
-    <header>
-        <h1>عيادة الأسنان التخصصية — نظام الحجز السحابي الموزع</h1>
-        <div class="badge" id="server-info">جاري الاتصال بالسيرفر...</div>
-    </header>
 
-    <div class="tabs">
-        <button id="tab-book" class="active" onclick="showTab('book')">حجز موعد جديد</button>
-        <button id="tab-admin" onclick="showTab('admin')">لوحة تحكم الإدارة والإحصائيات</button>
+    <!-- الصفحة الرئيسية + الخدمات + الأطباء + الحجز -->
+    <div id="section-home">
+        <div class="hero">
+            <div class="server-badge" id="server-info">جاري الاتصال بالسيرفر...</div>
+            <h2>ابتسامتك الصحية تبدأ من هنا</h2>
+            <p>نقدم في مصحة الابتسامة الماسية أحدث خدمات طب وجراحة وتجميل الأسنان بأعلى معايير التعقيم، عبر نظام حجز سحابي موزع يضمن لك سهولة وسرعة اختيار موعدك.</p>
+            <button class="hero-btn" onclick="goToBooking()">احجز موعدك الآن</button>
+        </div>
+
+        <h2 class="section-title" id="services">خدماتنا المتميزة</h2>
+        <div class="grid-3">
+            <div class="service-card">
+                <div style="font-size:36px;">🦷</div>
+                <h3>كشف وتنظيف أسنان</h3>
+                <p>فحص شامل وإزالة الجير وتلميع الأسنان بأحدث الأجهزة.</p>
+                <span class="price">50 د.ل</span>
+            </div>
+            <div class="service-card">
+                <div style="font-size:36px;">✨</div>
+                <h3>تبييض الأسنان</h3>
+                <p>تبييض احترافي آمن للحصول على ابتسامة مشرقة في جلسة واحدة.</p>
+                <span class="price">250 د.ل</span>
+            </div>
+            <div class="service-card">
+                <div style="font-size:36px;">😁</div>
+                <h3>تقويم الأسنان</h3>
+                <p>تقويم معدني وشفاف بإشراف أخصائيي تقويم ذوي خبرة عالية.</p>
+                <span class="price">حسب الحالة</span>
+            </div>
+        </div>
+
+        <h2 class="section-title" id="doctors">نخبة أطبائنا</h2>
+        <div class="grid-3">
+            <div class="doctor-card">
+                <div class="avatar">👨‍⚕️</div>
+                <h3>د. أحمد علي</h3>
+                <p>أخصائي تجميل الأسنان والحشوات التجميلية</p>
+            </div>
+            <div class="doctor-card">
+                <div class="avatar">👩‍⚕️</div>
+                <h3>د. سارة محمد</h3>
+                <p>أخصائية تقويم الأسنان للأطفال والكبار</p>
+            </div>
+            <div class="doctor-card">
+                <div class="avatar">👨‍⚕️</div>
+                <h3>د. خالد عمر</h3>
+                <p>أخصائي جراحة الفم وعلاج العصب</p>
+            </div>
+        </div>
+
+        <div id="booking-box" class="card">
+            <h2 style="color:var(--primary-dark); margin-top:0;">نموذج حجز موعد</h2>
+            <form id="booking-form">
+                <div class="grid-2">
+                    <div>
+                        <label>اسم المريض:</label>
+                        <input type="text" id="patient_name" placeholder="مثال: محمد علي" required>
+                    </div>
+                    <div>
+                        <label>رقم الهاتف:</label>
+                        <input type="tel" id="phone" placeholder="09xxxxxxxx" required>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div>
+                        <label>الخدمة المطلوبة:</label>
+                        <select id="service" required>
+                            <option value="كشف وتنظيف أسنان">كشف وتنظيف أسنان</option>
+                            <option value="تبييض الأسنان">تبييض الأسنان</option>
+                            <option value="حشوة تجميلية">حشوة تجميلية</option>
+                            <option value="تقويم الأسنان">تقويم الأسنان</option>
+                            <option value="علاج عصب أو خلع">علاج عصب أو خلع</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>الطبيب:</label>
+                        <select id="doctor" required>
+                            <option value="د. أحمد علي">د. أحمد علي (تجميل الأسنان)</option>
+                            <option value="د. سارة محمد">د. سارة محمد (تقويم الأسنان)</option>
+                            <option value="د. خالد عمر">د. خالد عمر (جراحة الفم)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div>
+                        <label>تاريخ الموعد:</label>
+                        <input type="date" id="date" required>
+                    </div>
+                    <div>
+                        <label>الوقت:</label>
+                        <select id="time" required>
+                            <option value="09:00">09:00 صباحاً</option>
+                            <option value="10:00">10:00 صباحاً</option>
+                            <option value="11:00">11:00 صباحاً</option>
+                            <option value="12:00">12:00 ظهراً</option>
+                            <option value="14:00">02:00 مساءً</option>
+                            <option value="16:00">04:00 مساءً</option>
+                            <option value="18:00">06:00 مساءً</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn-submit">تأكيد حجز الموعد</button>
+            </form>
+        </div>
     </div>
 
-    <!-- قسم حجز الموعد -->
-    <div id="section-book" class="card">
-        <h2>نموذج حجز موعد</h2>
-        <form id="booking-form">
-            <div class="grid-2">
-                <div>
-                    <label>اسم المريض:</label>
-                    <input type="text" id="patient_name" placeholder="مثال: محمد علي" required>
-                </div>
-                <div>
-                    <label>رقم الهاتف:</label>
-                    <input type="tel" id="phone" placeholder="09xxxxxxxx" required>
-                </div>
-            </div>
-            <div class="grid-2">
-                <div>
-                    <label>الخدمة المطلوبة:</label>
-                    <select id="service" required>
-                        <option value="كشف وتنظيف أسنان">كشف وتنظيف أسنان</option>
-                        <option value="تبييض الأسنان">تبييض الأسنان</option>
-                        <option value="حشوة تجميلية">حشوة تجميلية</option>
-                        <option value="تقويم الأسنان">تقويم الأسنان</option>
-                        <option value="علاج عصب أو خلع">علاج عصب أو خلع</option>
-                    </select>
-                </div>
-                <div>
-                    <label>الطبيب:</label>
-                    <select id="doctor" required>
-                        <option value="د. أحمد علي">د. أحمد علي (تجميل الأسنان)</option>
-                        <option value="د. سارة محمد">د. سارة محمد (تقويم الأسنان)</option>
-                        <option value="د. خالد عمر">د. خالد عمر (جراحة الفم)</option>
-                    </select>
-                </div>
-            </div>
-            <div class="grid-2">
-                <div>
-                    <label>تاريخ الموعد:</label>
-                    <input type="date" id="date" required>
-                </div>
-                <div>
-                    <label>الوقت:</label>
-                    <select id="time" required>
-                        <option value="09:00">09:00 صباحاً</option>
-                        <option value="10:00">10:00 صباحاً</option>
-                        <option value="11:00">11:00 صباحاً</option>
-                        <option value="12:00">12:00 ظهراً</option>
-                        <option value="14:00">02:00 مساءً</option>
-                        <option value="16:00">04:00 مساءً</option>
-                        <option value="18:00">06:00 مساءً</option>
-                    </select>
-                </div>
-            </div>
-            <button type="submit" class="btn-submit">تأكيد حجز الموعد</button>
-        </form>
-    </div>
-
-    <!-- قسم تسجيل دخول الأدمن -->
-    <div id="section-login" class="card hidden" style="max-width: 420px; margin: auto;">
-        <h2 style="text-align:center;">تسجيل دخول الإدارة</h2>
+    <!-- تسجيل دخول الإدارة -->
+    <div id="section-login" class="card hidden" style="max-width: 420px; margin: 40px auto;">
+        <h2 style="text-align:center; color:var(--primary-dark);">تسجيل دخول الإدارة</h2>
         <form id="login-form">
             <label>اسم المستخدم:</label>
             <input type="text" id="login-user" required placeholder="admin">
@@ -116,11 +258,11 @@
         </form>
     </div>
 
-    <!-- قسم لوحة تحكم الأدمن -->
+    <!-- لوحة تحكم الإدارة -->
     <div id="section-admin" class="hidden">
         <div class="card">
             <button class="btn-logout" onclick="logout()">تسجيل خروج</button>
-            <h2 style="margin-top:0;">الإحصائيات والرسوم البيانية</h2>
+            <h2 style="margin-top:0; color:var(--primary-dark);">الإحصائيات والرسوم البيانية</h2>
             <div class="stats-grid">
                 <div class="stat-box"><h3 id="stat-total">0</h3><p>إجمالي المواعيد</p></div>
                 <div class="stat-box" style="border-color:#2e7d32; background:#e8f5e9;"><h3 id="stat-confirmed" style="color:#2e7d32;">0</h3><p>مواعيد مؤكدة</p></div>
@@ -133,7 +275,7 @@
         </div>
 
         <div class="card">
-            <h2>إدارة المواعيد</h2>
+            <h2 style="color:var(--primary-dark); margin-top:0;">إدارة المواعيد</h2>
             <div class="toolbar">
                 <input type="text" id="search-input" placeholder="ابحث باسم المريض أو الهاتف أو الطبيب..." oninput="loadAppointments()">
                 <select id="filter-status" onchange="loadAppointments()">
@@ -153,7 +295,15 @@
             </table>
         </div>
     </div>
+
 </div>
+
+<footer>
+    <h3>مصحة الابتسامة الماسية للأسنان</h3>
+    <p>📍 العنوان: مصراتة، ليبيا | ⏰ أوقات العمل: السبت – الخميس (9:00 ص – 9:00 م)</p>
+    <p>📞 للحجز والاستفسار: 091-1234567 | ✉️ info@diamondsmile.ly</p>
+    <p style="margin-top:12px; font-size:12px; opacity:0.7;">© 2026 جميع الحقوق محفوظة — مشروع نظام حجز مواعيد سحابي موزع</p>
+</footer>
 
 <script>
     let currentRows = [];
@@ -162,13 +312,12 @@
 
     fetch('/api/server-info').then(r => r.json()).then(d => {
         document.getElementById('server-info').textContent = 'متصل بالسيرفر: ' + d.hostname;
+    }).catch(() => {
+        document.getElementById('server-info').textContent = 'نظام الحجز السحابي نشط';
     });
 
     function showTab(tab) {
-        document.getElementById('tab-book').classList.toggle('active', tab === 'book');
-        document.getElementById('tab-admin').classList.toggle('active', tab === 'admin');
-        document.getElementById('section-book').classList.toggle('hidden', tab !== 'book');
-
+        document.getElementById('section-home').classList.toggle('hidden', tab !== 'home');
         if (tab === 'admin') {
             if (localStorage.getItem('adminToken')) {
                 document.getElementById('section-login').classList.add('hidden');
@@ -183,6 +332,11 @@
             document.getElementById('section-login').classList.add('hidden');
             document.getElementById('section-admin').classList.add('hidden');
         }
+    }
+
+    function goToBooking() {
+        showTab('home');
+        document.getElementById('booking-box').scrollIntoView({ behavior: 'smooth' });
     }
 
     document.getElementById('login-form').addEventListener('submit', async (e) => {
@@ -203,7 +357,7 @@
 
     function logout() {
         localStorage.removeItem('adminToken');
-        showTab('book');
+        showTab('home');
     }
 
     document.getElementById('booking-form').addEventListener('submit', async (e) => {
@@ -231,25 +385,25 @@
     async function loadAppointments() {
         const search = document.getElementById('search-input').value;
         const status = document.getElementById('filter-status').value;
-        const res = await fetch(`/api/appointments?search=${encodeURIComponent(search)}&status=${encodeURIComponent(status)}`);
+        const res = await fetch(\`/api/appointments?search=\${encodeURIComponent(search)}&status=\${encodeURIComponent(status)}\`);
         currentRows = await res.json();
         const tbody = document.getElementById('appointments-table');
-        tbody.innerHTML = currentRows.map(r => `
+        tbody.innerHTML = currentRows.map(r => \`
             <tr>
-                <td>${r.id}</td>
-                <td>${r.patient_name}</td>
-                <td>${r.phone}</td>
-                <td>${r.service}</td>
-                <td>${r.doctor}</td>
-                <td>${r.date}</td>
-                <td>${r.time || '10:00'}</td>
-                <td><strong>${r.status}</strong></td>
+                <td>\${r.id}</td>
+                <td>\${r.patient_name}</td>
+                <td>\${r.phone}</td>
+                <td>\${r.service}</td>
+                <td>\${r.doctor}</td>
+                <td>\${r.date}</td>
+                <td>\${r.time || '10:00'}</td>
+                <td><strong>\${r.status}</strong></td>
                 <td>
-                    <button class="btn-sm btn-confirm" onclick="updateStatus(${r.id}, 'مؤكد')">تأكيد</button>
-                    <button class="btn-sm btn-del" onclick="deleteApp(${r.id})">حذف</button>
+                    <button class="btn-sm btn-confirm" onclick="updateStatus(\${r.id}, 'مؤكد')">تأكيد</button>
+                    <button class="btn-sm btn-del" onclick="deleteApp(\${r.id})">حذف</button>
                 </td>
             </tr>
-        `).join('');
+        \`).join('');
     }
 
     async function loadStats() {
@@ -295,14 +449,15 @@
     function exportCSV() {
         let csv = 'ID,Patient,Phone,Service,Doctor,Date,Time,Status\n';
         currentRows.forEach(r => {
-            csv += `${r.id},"${r.patient_name}","${r.phone}","${r.service}","${r.doctor}",${r.date},${r.time || '10:00'},"${r.status}"\n`;
+            csv += \`\${r.id},"\${r.patient_name}","\${r.phone}","\${r.service}","\${r.doctor}",\${r.date},\${r.time || '10:00'},"\${r.status}"\n\`;
         });
         const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
-        link.download = 'dental_appointments.csv';
+        link.download = 'diamond_smile_appointments.csv';
         link.click();
     }
 </script>
 </body>
 </html>
+EOF
