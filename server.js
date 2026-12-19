@@ -7,6 +7,10 @@ const os = require('os');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// بيانات دخول الأدمن (يمكنكِ تغييرها)
+const ADMIN_USER = 'admin';
+const ADMIN_PASS = '123456';
+
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -23,39 +27,95 @@ const db = new sqlite3.Database('./clinic.db', (err) => {
             service TEXT NOT NULL,
             doctor TEXT NOT NULL,
             date TEXT NOT NULL,
+            time TEXT NOT NULL DEFAULT '10:00',
             status TEXT DEFAULT 'قيد الانتظار',
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-        )`);
+        )`, () => {
+            // إضافة عمود time إن كان الجدول قديماً
+            db.run('ALTER TABLE appointments ADD COLUMN time TEXT NOT NULL DEFAULT "10:00"', () => {});
+        });
     }
 });
 
-// معرفة اسم السيرفر (مفيد لاختبار Load Balancer)
+// معلومات السيرفر
 app.get('/api/server-info', (req, res) => {
     res.json({ hostname: os.hostname(), time: new Date().toISOString() });
 });
 
-// جلب كل المواعيد (للوحة التحكم)
+// تسجيل دخول الأدمن
+app.post('/api/login', (req, res) => {
+    const { username, password } = req.body;
+    if (username === ADMIN_USER && password === ADMIN_PASS) {
+        return res.json({ success: true, token: 'clinic-admin-token-2026' });
+    }
+    res.status(401).json({ success: false, error: 'اسم المستخدم أو كلمة المرور غير صحيحة' });
+});
+
+// جلب كل المواعيد مع دعم البحث والفلترة
 app.get('/api/appointments', (req, res) => {
-    db.all('SELECT * FROM appointments ORDER BY id DESC', [], (err, rows) => {
+    const { search, status } = req.query;
+    let sql = 'SELECT * FROM appointments WHERE 1=1';
+    const params = [];
+
+    if (search) {
+        sql += ' AND (patient_name LIKE ? OR phone LIKE ? OR doctor LIKE ?)';
+        params.push(`%${search}%`, `%${search}%`, `%${search}%`);
+    }
+    if (status && status !== 'الكل') {
+        sql += ' AND status = ?';
+        params.push(status);
+    }
+    sql += ' ORDER BY id DESC';
+
+    db.all(sql, params, (err, rows) => {
         if (err) return res.status(500).json({ error: err.message });
         res.json(rows);
     });
 });
 
-// إضافة موعد جديد
-app.post('/api/appointments', (req, res) => {
-    const { patient_name, phone, service, doctor, date } = req.body;
-    if (!patient_name || !phone || !service || !doctor || !date) {
-        return res.status(400).json({ error: 'جميع الحقول مطلوبة' });
-    }
-    const sql = 'INSERT INTO appointments (patient_name, phone, service, doctor, date) VALUES (?, ?, ?, ?, ?)';
-    db.run(sql, [patient_name, phone, service, doctor, date], function(err) {
+// إحصائيات للرسوم البيانية
+app.get('/api/stats', (req, res) => {
+    db.all('SELECT service, doctor, status FROM appointments', [], (err, rows) => {
         if (err) return res.status(500).json({ error: err.message });
-        res.status(201).json({ id: this.lastID, message: 'تم حجز الموعد بنجاح!' });
+        const stats = {
+            total: rows.length,
+            confirmed: rows.filter(r => r.status === 'مؤكد').length,
+            pending: rows.filter(r => r.status === 'قيد الانتظار').length,
+            byService: {},
+            byDoctor: {}
+        };
+        rows.forEach(r => {
+            stats.byService[r.service] = (stats.byService[r.service] || 0) + 1;
+            stats.byDoctor[r.doctor] = (stats.byDoctor[r.doctor] || 0) + 1;
+        });
+        res.json(stats);
     });
 });
 
-// تحديث حالة الموعد (تأكيد / إلغاء)
+// إضافة موعد جديد مع منع التعارض
+app.post('/api/appointments', (req, res) => {
+    const { patient_name, phone, service, doctor, date, time } = req.body;
+    if (!patient_name || !phone || !service || !doctor || !date || !time) {
+        return res.status(400).json({ error: 'جميع الحقول مطلوبة' });
+    }
+
+    // التحقق من عدم وجود حجز لنفس الطبيب في نفس اليوم والوقت
+    const checkSql = 'SELECT id FROM appointments WHERE doctor = ? AND date = ? AND time = ?';
+    db.get(checkSql, [doctor, date, time], (err, row) => {
+        if (err) return res.status(500).json({ error: err.message });
+        if (row) {
+            return res.status(409).json({ error: 'هذا الموعد محجوز مسبقاً لنفس الطبيب! يرجى اختيار وقت آخر.' });
+        }
+
+        const sql = 'INSERT INTO appointments (patient_name, phone, service, doctor, date, time) VALUES (?, ?, ?, ?, ?, ?)';
+        db.run(sql, [patient_name, phone, service, doctor, date, time], function(err) {
+            if (err) return res.status(500).json({ error: err.message });
+            res.status(201).json({ id: this.lastID, message: 'تم حجز الموعد بنجاح!' });
+        });
+    });
+});
+
+// تحديث حالة الموعد
 app.put('/api/appointments/:id', (req, res) => {
     const { status } = req.body;
     db.run('UPDATE appointments SET status = ? WHERE id = ?', [status, req.params.id], function(err) {
