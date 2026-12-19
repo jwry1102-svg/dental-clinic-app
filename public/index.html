@@ -309,7 +309,7 @@
     let serviceChartObj = null;
     let doctorChartObj = null;
 
-    fetch('/api/server-info').then(r => r.json()).then(d => {
+  fetch('/api/server-info').then(r => r.json()).then(d => {
         document.getElementById('server-info').textContent = 'متصل بالسيرفر: ' + d.hostname;
     }).catch(() => {
         document.getElementById('server-info').textContent = 'نظام الحجز السحابي نشط';
