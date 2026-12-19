@@ -140,13 +140,20 @@
 <div class="container">
 
     <!-- الصفحة الرئيسية + الخدمات + الأطباء + الحجز -->
-    <div id="section-home">
-        <div class="hero">
+<div class="hero">
+            <!-- لوقو كبير في منتصف البانر -->
+            <div style="margin-bottom: 18px;">
+                <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 85px; height: 85px; background: white; padding: 10px; border-radius: 22px; box-shadow: 0 8px 20px rgba(0,0,0,0.18);">
+                    <path d="M22 18C16 18 14 24 16 31C18 38 19 48 24 48C27 48 28 38 32 38C36 38 37 48 40 48C45 48 46 38 48 31C50 24 48 18 42 18C38 18 35 21 32 21C29 21 26 18 22 18Z" fill="#0277bd"/>
+                    <circle cx="48" cy="18" r="5" fill="#00acc1"/>
+                </svg>
+            </div>
             <div class="server-badge" id="server-info">جاري الاتصال بالسيرفر...</div>
             <h2>ابتسامتك الصحية تبدأ من هنا</h2>
             <p>نقدم في مصحة الابتسامة الماسية أحدث خدمات طب وجراحة وتجميل الأسنان بأعلى معايير التعقيم، عبر نظام حجز سحابي موزع يضمن لك سهولة وسرعة اختيار موعدك.</p>
             <button class="hero-btn" onclick="goToBooking()">احجز موعدك الآن</button>
         </div>
+    
 
         <h2 class="section-title" id="services">خدماتنا المتميزة</h2>
         <div class="grid-3">
@@ -309,11 +316,11 @@
     let serviceChartObj = null;
     let doctorChartObj = null;
 
-    fetch('/api/server-info').then(r => r.json()).then(d => {
-        document.getElementById('server-info').textContent = 'متصل بالسيرفر: ' + d.hostname;
-    }).catch(() => {
-        document.getElementById('server-info').textContent = 'نظام الحجز السحابي نشط';
-    });
+   fetch('/api/server-info').then(r => r.json()).then(d => {
+    const isCloud = d.hostname.startsWith('srv-');
+    const label = isCloud ? '🟢 النظام السحابي نشط (Render Cloud)' : '🟢 متصل بالعقدة: ' + d.hostname;
+    document.getElementById('server-info').textContent = label;
+})
 
     function showTab(tab) {
         document.getElementById('section-home').classList.toggle('hidden', tab !== 'home');
