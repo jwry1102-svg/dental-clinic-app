@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>منصة عيادة الأسنان التخصصية</title>
+    <style>
+        body { font-family: Tahoma, Arial, sans-serif; background: #f4f8fb; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 900px; margin: auto; }
+        header { background: #0277bd; color: white; padding: 20px; border-radius: 10px; text-align: center; margin-bottom: 20px; }
+        .badge { background: #e1f5fe; color: #01579b; padding: 4px 10px; border-radius: 15px; font-size: 12px; display: inline-block; margin-top: 8px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; }
+        .tabs button { padding: 10px 25px; border: none; border-radius: 6px; cursor: pointer; background: #ddd; font-weight: bold; }
+        .tabs button.active { background: #0288d1; color: white; }
+        .card { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.08); }
+        input, select { width: 100%; padding: 10px; margin: 8px 0 16px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+        .btn-submit { background: #0288d1; color: white; border: none; padding: 12px; width: 100%; border-radius: 6px; font-size: 16px; cursor: pointer; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #eee; padding: 10px; text-align: center; }
+        th { background: #e1f5fe; color: #01579b; }
+        .hidden { display: none; }
+        .btn-sm { padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer; color: white; margin: 2px; font-size: 12px; }
+        .btn-confirm { background: #2e7d32; }
+        .btn-del { background: #c62828; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>عيادة الأسنان التخصصية — نظام الحجز الموزع</h1>
+        <div class="badge" id="server-info">جاري الاتصال بالسيرفر...</div>
+    </header>
+
+    <div class="tabs">
+        <button id="tab-book" class="active" onclick="showTab('book')">حجز موعد جديد</button>
+        <button id="tab-admin" onclick="showTab('admin')">لوحة تحكم الأدمن (المواعيد)</button>
+    </div>
+
+    <div id="section-book" class="card">
+        <h2>نموذج حجز موعد</h2>
+        <form id="booking-form">
+            <label>اسم المريض:</label>
+            <input type="text" id="patient_name" required>
+            <label>رقم الهاتف:</label>
+            <input type="tel" id="phone" required>
+            <label>الخدمة المطلوبة:</label>
+            <select id="service" required>
+                <option value="كشف وتنظيف أسنان">كشف وتنظيف أسنان</option>
+                <option value="تبييض الأسنان">تبييض الأسنان</option>
+                <option value="حشوة تجميلية">حشوة تجميلية</option>
+                <option value="تقويم الأسنان">تقويم الأسنان</option>
+                <option value="علاج عصب أو خلع">علاج عصب أو خلع</option>
+            </select>
+            <label>الطبيب:</label>
+            <select id="doctor" required>
+                <option value="د. أحمد علي (تجميل الأسنان)">د. أحمد علي (تجميل الأسنان)</option>
+                <option value="د. سارة محمد (تقويم الأسنان)">د. سارة محمد (تقويم الأسنان)</option>
+                <option value="د. خالد عمر (جراحة الفم)">د. خالد عمر (جراحة الفم)</option>
+            </select>
+            <label>تاريخ الموعد:</label>
+            <input type="date" id="date" required>
+            <button type="submit" class="btn-submit">تأكيد حجز الموعد</button>
+        </form>
+    </div>
+
+    <div id="section-admin" class="card hidden">
+        <h2>قائمة المواعيد المسجلة</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th><th>المريض</th><th>الهاتف</th><th>الخدمة</th><th>الطبيب</th><th>التاريخ</th><th>الحالة</th><th>إجراء</th>
+                </tr>
+            </thead>
+            <tbody id="appointments-table"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    fetch('/api/server-info').then(r => r.json()).then(d => {
+        document.getElementById('server-info').textContent = 'متصل بالسيرفر: ' + d.hostname;
+    });
+
+    function showTab(tab) {
+        document.getElementById('section-book').classList.toggle('hidden', tab !== 'book');
+        document.getElementById('section-admin').classList.toggle('hidden', tab !== 'admin');
+        document.getElementById('tab-book').classList.toggle('active', tab === 'book');
+        document.getElementById('tab-admin').classList.toggle('active', tab === 'admin');
+        if (tab === 'admin') loadAppointments();
+    }
+
+    document.getElementById('booking-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = {
+            patient_name: document.getElementById('patient_name').value,
+            phone: document.getElementById('phone').value,
+            service: document.getElementById('service').value,
+            doctor: document.getElementById('doctor').value,
+            date: document.getElementById('date').value
+        };
+        const res = await fetch('/api/appointments', {
+            method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)
+        });
+        if (res.ok) {
+            alert('تم حفظ الموعد في قاعدة البيانات بنجاح!');
+            e.target.reset();
+        }
+    });
+
+    async function loadAppointments() {
+        const res = await fetch('/api/appointments');
+        const rows = await res.json();
+        const tbody = document.getElementById('appointments-table');
+        tbody.innerHTML = rows.map(r => `
+            <tr>
+                <td>${r.id}</td>
+                <td>${r.patient_name}</td>
+                <td>${r.phone}</td>
+                <td>${r.service}</td>
+                <td>${r.doctor}</td>
+                <td>${r.date}</td>
+                <td><strong>${r.status}</strong></td>
+                <td>
+                    <button class="btn-sm btn-confirm" onclick="updateStatus(${r.id}, 'مؤكد')">تأكيد</button>
+                    <button class="btn-sm btn-del" onclick="deleteApp(${r.id})">حذف</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async function updateStatus(id, status) {
+        await fetch('/api/appointments/' + id, {
+            method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({status})
+        });
+        loadAppointments();
+    }
+
+    async function deleteApp(id) {
+        await fetch('/api/appointments/' + id, { method: 'DELETE' });
+        loadAppointments();
+    }
+</script>
+</body>
+</html>
