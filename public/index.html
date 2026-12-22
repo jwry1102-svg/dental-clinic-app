@@ -743,8 +743,8 @@
                 <td>${r.date}</td>
                 <td>${r.time || '10:00'}</td>
                 <td><strong>${r.status}</strong></td>
-                <td>
-                    <button class="btn-sm btn-confirm" onclick="updateStatus(${r.id}, 'مؤكد')">تأكيد</button>
+              <td>
+                    ${r.status !== 'مؤكد' ? `<button class="btn-sm btn-confirm" onclick="updateStatus(${r.id}, 'مؤكد')">تأكيد</button>` : ''}
                     <button class="btn-sm btn-del" onclick="deleteApp(${r.id})">حذف</button>
                 </td>
             </tr>
