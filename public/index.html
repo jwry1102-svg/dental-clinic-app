@@ -269,9 +269,25 @@
             font-size: 16px;
             font-weight: 800;
             cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
+            transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
         }
         .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(2, 132, 199, 0.3); }
+        .btn-submit:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+
+        .btn-secondary {
+            width: 100%;
+            padding: 12px;
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            background: #f1f5f9;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-secondary:hover { background: #e2e8f0; }
 
         /* Admin Dashboard */
         .admin-header {
@@ -380,7 +396,7 @@
         footer h4 { font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 8px; }
         footer p { font-size: 14px; opacity: 0.9; margin: 4px 0; }
 
-        /* نافذة التأكيد المخصصة */
+        /* النوافذ المنبثقة (تأكيد الحجز + نجاح الحجز) */
         .modal-overlay {
             position: fixed;
             inset: 0;
@@ -395,8 +411,8 @@
         .modal-box {
             background: #fff;
             border-radius: 22px;
-            padding: 36px 28px;
-            max-width: 420px;
+            padding: 34px 26px;
+            max-width: 440px;
             width: 100%;
             text-align: center;
             box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
@@ -414,8 +430,27 @@
             justify-content: center;
             margin: 0 auto 16px;
         }
+        .modal-icon.info {
+            background: #e0f2fe;
+            color: var(--primary);
+        }
         .modal-box h3 { font-size: 22px; font-weight: 800; color: var(--primary-dark); margin-bottom: 10px; }
-        .modal-box p { font-size: 15px; color: var(--muted); margin-bottom: 24px; line-height: 1.7; }
+        .modal-box p { font-size: 15px; color: var(--muted); margin-bottom: 20px; line-height: 1.7; }
+        .confirm-details {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px 16px;
+            text-align: right;
+            margin-bottom: 20px;
+            font-size: 14px;
+            line-height: 1.9;
+        }
+        .confirm-details strong { color: var(--primary-dark); }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+        }
         @keyframes popIn {
             from { transform: scale(0.9); opacity: 0; }
             to { transform: scale(1); opacity: 1; }
@@ -654,7 +689,21 @@
     <p style="font-size: 12px; opacity: 0.7; margin-top: 10px;">© 2026 جميع الحقوق محفوظة — مصحة الابتسامة الماسية</p>
 </footer>
 
-<!-- مربع التأكيد المخصص -->
+<!-- نافذة تأكيد بيانات الحجز قبل الإرسال -->
+<div id="confirm-modal" class="modal-overlay hidden">
+    <div class="modal-box">
+        <div class="modal-icon info">؟</div>
+        <h3>تأكيد بيانات الحجز</h3>
+        <p style="margin-bottom: 14px;">يرجى مراجعة بياناتك قبل إرسال الطلب:</p>
+        <div class="confirm-details" id="confirm-details"></div>
+        <div class="modal-actions">
+            <button type="button" class="btn-submit" id="confirm-send-btn" onclick="submitConfirmedBooking()">نعم، تأكيد وإرسال</button>
+            <button type="button" class="btn-secondary" onclick="closeConfirmModal()">تعديل</button>
+        </div>
+    </div>
+</div>
+
+<!-- مربع نجاح الحجز المخصص -->
 <div id="success-modal" class="modal-overlay hidden">
     <div class="modal-box">
         <div class="modal-icon">✓</div>
@@ -668,6 +717,7 @@
     let currentRows = [];
     let serviceChartObj = null;
     let doctorChartObj = null;
+    let pendingBooking = null;
 
     function showTab(tab) {
         document.getElementById('section-home').classList.toggle('hidden', tab !== 'home');
@@ -690,6 +740,10 @@
     function goToBooking() {
         showTab('home');
         document.getElementById('booking-box').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function closeConfirmModal() {
+        document.getElementById('confirm-modal').classList.add('hidden');
     }
 
     function closeSuccessModal() {
@@ -717,9 +771,10 @@
         showTab('home');
     }
 
-    document.getElementById('booking-form').addEventListener('submit', async (e) => {
+    // عند الضغط على زر الحجز: افتح نافذة المراجعة والتأكيد أولاً
+    document.getElementById('booking-form').addEventListener('submit', (e) => {
         e.preventDefault();
-        const data = {
+        pendingBooking = {
             patient_name: document.getElementById('patient_name').value,
             phone: document.getElementById('phone').value,
             service: document.getElementById('service').value,
@@ -727,18 +782,50 @@
             date: document.getElementById('date').value,
             time: document.getElementById('time').value
         };
-        const res = await fetch('/api/appointments', {
-            method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)
-        });
-        const result = await res.json();
-        if (res.ok) {
-            document.getElementById('modal-message').innerHTML = `شكراً لك يا <strong>${data.patient_name}</strong>.<br>تم استلام حجزك ليوم <strong>${data.date}</strong> بنجاح، يرجى انتظار التأكيد من إدارة المصحة قريباً.`;
-            document.getElementById('success-modal').classList.remove('hidden');
-            e.target.reset();
-        } else {
-            alert(result.error || 'حدث خطأ أثناء الحجز');
-        }
+
+        document.getElementById('confirm-details').innerHTML = `
+            <div><strong>الاسم:</strong> ${pendingBooking.patient_name}</div>
+            <div><strong>الهاتف:</strong> ${pendingBooking.phone}</div>
+            <div><strong>الخدمة:</strong> ${pendingBooking.service}</div>
+            <div><strong>الطبيب:</strong> ${pendingBooking.doctor}</div>
+            <div><strong>التاريخ:</strong> ${pendingBooking.date}</div>
+            <div><strong>الوقت:</strong> ${pendingBooking.time}</div>
+        `;
+        document.getElementById('confirm-modal').classList.remove('hidden');
     });
+
+    // عند الضغط على "نعم، تأكيد وإرسال" داخل النافذة
+    async function submitConfirmedBooking() {
+        if (!pendingBooking) return;
+        const sendBtn = document.getElementById('confirm-send-btn');
+        if (sendBtn.disabled) return;
+
+        sendBtn.disabled = true;
+        sendBtn.textContent = 'جاري الإرسال...';
+
+        try {
+            const res = await fetch('/api/appointments', {
+                method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(pendingBooking)
+            });
+            const result = await res.json();
+            closeConfirmModal();
+
+            if (res.ok) {
+                document.getElementById('modal-message').innerHTML = `شكراً لك يا <strong>${pendingBooking.patient_name}</strong>.<br>تم استلام حجزك ليوم <strong>${pendingBooking.date}</strong> بنجاح، يرجى انتظار التأكيد من إدارة المصحة قريباً.`;
+                document.getElementById('success-modal').classList.remove('hidden');
+                document.getElementById('booking-form').reset();
+                pendingBooking = null;
+            } else {
+                alert(result.error || 'حدث خطأ أثناء الحجز');
+            }
+        } catch (err) {
+            closeConfirmModal();
+            alert('تعذّر الاتصال بالخادم، يرجى المحاولة مرة أخرى');
+        } finally {
+            sendBtn.disabled = false;
+            sendBtn.textContent = 'نعم، تأكيد وإرسال';
+        }
+    }
 
     async function loadAppointments() {
         const search = document.getElementById('search-input').value;
@@ -807,35 +894,30 @@
     async function checkStatus() {
         const phone = document.getElementById('check-phone').value.trim();
         const resultDiv = document.getElementById('status-result');
-
         if (!phone) {
-            resultDiv.innerHTML = `<p style="color: var(--danger); font-weight: 700;">يرجى إدخال رقم الهاتف أولاً.</p>`;
+            resultDiv.innerHTML = '<p style="color:#ef4444; font-weight:700;">يرجى إدخال رقم الهاتف أولاً.</p>';
             return;
         }
-
+        resultDiv.innerHTML = '<p style="color:#64748b; font-weight:700;">جاري البحث...</p>';
         try {
-            const res = await fetch(`/api/check-status?phone=${encodeURIComponent(phone)}`);
+            const res = await fetch('/api/check-status?phone=' + encodeURIComponent(phone));
             const data = await res.json();
-
             if (!res.ok) {
-                resultDiv.innerHTML = `<p style="color: var(--danger); font-weight: 700;">${data.error || 'لم يتم العثور على حجز'}</p>`;
+                resultDiv.innerHTML = `<p style="color:#ef4444; font-weight:700;">${data.error || 'لا يوجد حجز بهذا الرقم'}</p>`;
                 return;
             }
-
-            const isConfirmed = data.status === 'مؤكد';
-            const badgeColor = isConfirmed ? '#dcfce7; color: #166534;' : '#fef3c7; color: #92400e;';
-
+            const statusColor = data.status === 'مؤكد' ? '#10b981' : '#f59e0b';
             resultDiv.innerHTML = `
-                <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 14px; padding: 18px; line-height: 1.9;">
-                    <p><strong>المريض:</strong> ${data.patient_name}</p>
-                    <p><strong>الطبيب:</strong> ${data.doctor} | <strong>الخدمة:</strong> ${data.service}</p>
-                    <p><strong>الموعد:</strong> ${data.date} الساعة ${data.time}</p>
-                    <p><strong>الحالة:</strong> <span style="background: ${badgeColor} padding: 3px 12px; border-radius: 999px; font-weight: 800;">${data.status}</span></p>
-                    <p><strong>عدد الحالات أمامك:</strong> <strong style="color: var(--primary-dark);">${data.ahead} حالة</strong></p>
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-right:5px solid ${statusColor}; border-radius:14px; padding:16px; text-align:right;">
+                    <p style="font-weight:800; color:#0c4a6e; margin-bottom:6px;">المريض: ${data.patient_name}</p>
+                    <p>الطبيب: ${data.doctor} | الخدمة: ${data.service}</p>
+                    <p>التاريخ: ${data.date} | الوقت: ${data.time}</p>
+                    <p style="margin-top:8px;">الحالة: <strong style="color:${statusColor};">${data.status}</strong></p>
+                    <p style="margin-top:4px;">عدد الحالات أمامك في نفس اليوم: <strong>${data.ahead}</strong></p>
                 </div>
             `;
         } catch (err) {
-            resultDiv.innerHTML = `<p style="color: var(--danger); font-weight: 700;">حدث خطأ أثناء الاتصال بالسيرفر.</p>`;
+            resultDiv.innerHTML = '<p style="color:#ef4444; font-weight:700;">حدث خطأ في الاتصال بالخادم.</p>';
         }
     }
 </script>
