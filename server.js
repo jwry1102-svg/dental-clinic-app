@@ -132,11 +132,7 @@ app.delete('/api/appointments/:id', (req, res) => {
     });
 });
 
-app.listen(PORT, () => {
-    console.log(`Dental Clinic Server running on port ${PORT}`);
-    
-}
-    // الاستعلام عن حالة الموعد وعدد الحالات التي أمام المريض
+// الاستعلام عن حالة الموعد وعدد الحالات التي أمام المريض
 app.get('/api/check-status', (req, res) => {
     const phone = (req.query.phone || '').trim();
     if (!phone) {
@@ -173,4 +169,7 @@ app.get('/api/check-status', (req, res) => {
         }
     );
 });
-);
+
+app.listen(PORT, () => {
+    console.log(`Dental Clinic Server running on port ${PORT}`);
+});
