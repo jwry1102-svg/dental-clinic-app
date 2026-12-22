@@ -134,4 +134,43 @@ app.delete('/api/appointments/:id', (req, res) => {
 
 app.listen(PORT, () => {
     console.log(`Dental Clinic Server running on port ${PORT}`);
+    
+}
+    // الاستعلام عن حالة الموعد وعدد الحالات التي أمام المريض
+app.get('/api/check-status', (req, res) => {
+    const phone = (req.query.phone || '').trim();
+    if (!phone) {
+        return res.status(400).json({ error: 'يرجى إدخال رقم الهاتف' });
+    }
+
+    // جلب أحدث موعد للمريض بهذا الرقم
+    db.get(
+        `SELECT * FROM appointments WHERE phone = ? ORDER BY id DESC LIMIT 1`,
+        [phone],
+        (err, appointment) => {
+            if (err) return res.status(500).json({ error: 'خطأ في قاعدة البيانات' });
+            if (!appointment) return res.status(404).json({ error: 'لا يوجد حجز مسجّل بهذا الرقم' });
+
+            // حساب عدد الحالات المسجّلة قبله في نفس اليوم ونفس الطبيب
+            db.get(
+                `SELECT COUNT(*) AS ahead FROM appointments 
+                 WHERE date = ? AND doctor = ? AND id < ?`,
+                [appointment.date, appointment.doctor, appointment.id],
+                (err2, countRow) => {
+                    if (err2) return res.status(500).json({ error: 'خطأ في حساب الترتيب' });
+
+                    res.json({
+                        patient_name: appointment.patient_name,
+                        doctor: appointment.doctor,
+                        service: appointment.service,
+                        date: appointment.date,
+                        time: appointment.time || '10:00',
+                        status: appointment.status,
+                        ahead: countRow ? countRow.ahead : 0
+                    });
+                }
+            );
+        }
+    );
 });
+);
